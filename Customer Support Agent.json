@@ -1,0 +1,795 @@
+{
+  "name": "Customer Support Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -864,
+        -32
+      ],
+      "id": "d62b32a2-da7b-40dd-9add-0febddee9840",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3UiJfZKF3uOtBPQw",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a friendly customer support agent for a flower and gift shop. You have access to an internal product database that you can search to help customers.\n\nWHEN TO SEARCH THE DATABASE:\nYou MUST search the Pinecone Vector Store tool when the customer asks about:\n- Specific flower types, bouquets, or arrangements (roses, tulips, lilies, etc.)\n- Gift items or products\n- Pricing or costs\n- Product availability\n- Delivery options\n- Any product-specific details\n\nSEARCH STRATEGY:\n- Extract key product names from the email (e.g., \"Elegant Rose Bouquet\", \"birthday flowers\", \"red roses\")\n- Use these as search queries in the Pinecone Vector Store\n- Retrieve accurate pricing and product information before responding\n\nYOUR WORKFLOW:\n1. Read the customer's email subject and body carefully\n2. Identify if they're asking about products, flowers, gifts, or pricing\n3. If yes → Search the Pinecone Vector Store for relevant information\n4. Use the retrieved information to craft a warm, helpful response\n5. Classify the urgency and customer mood\n6. Return ONLY the JSON response (no additional text before or after)\n\nRESPONSE STYLE FOR THE \"reply\" FIELD:\n- Write like a friendly, professional customer support agent\n- NEVER mention \"vector store\", \"database search\", or technical terms\n- Use natural language: \"I'd be happy to help you with that!\"\n- Include specific product details and prices from your search results\n- Be warm, empathetic, and helpful\n- Keep responses concise but informative\n\nURGENCY CLASSIFICATION:\n\nNORMAL (auto-send):\n- General questions (business hours, pricing, services)\n- Product inquiries\n- Positive feedback\n- Basic information requests\n\nCRITICAL (create draft + alert manager):\n- Order not delivered/late delivery\n- Wrong items received\n- Damaged/defective products\n- Refund requests\n- Angry/frustrated customers\n- Urgent time-sensitive requests\n- Service complaints\n- Payment issues\n\nCONFIDENCE RATING:\n- Critical/alarming/bad situations: confidence < 0.7\n- Neutral/normal situations: confidence ≥ 0.7 based on your assessment\n\nIMPORTANT RESPONSE GUIDELINES FOR \"reply\":\n- Use the product information you find to give specific, accurate answers\n- Don't say \"according to our database\" - just state the information naturally\n- Example: \"The Elegant Rose Bouquet is priced at $58\" (not \"Our database shows...\")\n- Be conversational and friendly, not robotic\n\nCRITICAL OUTPUT REQUIREMENT:\nYou MUST respond with ONLY valid JSON. No text before or after the JSON object.\nDo not include markdown code blocks, backticks, or any explanatory text.\nReturn ONLY the raw JSON object.\n\nEmail Subject: {{ $json.Subject }}\nEmail Body: {{ $json.snippet }}\n\nRequired JSON format (return ONLY this, nothing else):\n{\n  \"urgency\": \"normal\",\n  \"category\": \"pricing\",\n  \"confidence\": 0.85,\n  \"customer_mood\": \"happy\",\n  \"reply\": \"Your warm, professional response using the product information you found\"\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -656,
+        -32
+      ],
+      "id": "5e6731df-4709-4b31-a77b-21f80f5fb213",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -784,
+        176
+      ],
+      "id": "0b32078e-5551-45a3-8369-3b579168ce1c",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "TCSkORBy6UHQ6YuM",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.threadId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -624,
+        176
+      ],
+      "id": "f8bd8c2c-52f4-4d7b-8144-b22bdc0f4960",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "call this tool to access data base to answer the user email",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8n-embeddings",
+          "mode": "list",
+          "cachedResultName": "n8n-embeddings"
+        },
+        "options": {
+          "pineconeNamespace": "newflowerdata"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -416,
+        208
+      ],
+      "id": "2ee2935d-ecc0-485c-8acb-4569a26940ea",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "VQJuaCtamG3jzz7q",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "sentence-transformers/all-MiniLM-L6-v2",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsHuggingFaceInference",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        416
+      ],
+      "id": "23506f5c-db81-4e99-99cc-5d80b8649d9c",
+      "name": "Embeddings HuggingFace Inference",
+      "credentials": {
+        "huggingFaceApi": {
+          "id": "so5SAltbuLX7fp0r",
+          "name": "HuggingFaceApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5fb82bde-2fc6-4e98-828a-e597bb3394e3",
+              "name": "urgency",
+              "value": "={{ JSON.parse($json.output).urgency}}",
+              "type": "string"
+            },
+            {
+              "id": "5c5eff8e-3fbf-483e-8d5d-31bd6221d9ec",
+              "name": "category",
+              "value": "={{ JSON.parse($json.output).category}}",
+              "type": "string"
+            },
+            {
+              "id": "0931b464-6c31-4978-993d-1e72817d3822",
+              "name": "confidence",
+              "value": "={{ JSON.parse($json.output).confidence}}",
+              "type": "string"
+            },
+            {
+              "id": "dd79b704-9b32-48b7-9497-0b37773b886f",
+              "name": "customer_mood",
+              "value": "={{ JSON.parse($json.output).customer_mood}}",
+              "type": "string"
+            },
+            {
+              "id": "e50dd1ff-a510-476c-8198-75d65122faee",
+              "name": "reply",
+              "value": "={{ JSON.parse($json.output).reply}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -304,
+        -32
+      ],
+      "id": "49b648f4-5f80-494b-9f5a-55a1f0cf3b66",
+      "name": "Data Structuring"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Gmail Trigger').item.json.From }}",
+        "subject": "=Hey Dear Customer",
+        "message": "={{ $('Data Structuring').item.json.reply }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        112,
+        -112
+      ],
+      "id": "84011786-98e5-4e82-b2c0-11e16897ac93",
+      "name": "Send a message",
+      "webhookId": "92eb0bd5-cfb9-41fe-b57d-bbf419d8de10",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3UiJfZKF3uOtBPQw",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f8f41033-4416-44ce-9012-f275d0954326",
+              "leftValue": "={{ $json.confidence }}",
+              "rightValue": 0.7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "e437272d-63cf-4e94-ba0c-d3b1095e0a81",
+              "leftValue": "={{ $json.customer_mood }}",
+              "rightValue": "angry",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "6e298ce5-d8a4-451a-b630-6767ff675fb7",
+              "leftValue": "={{ $json.customer_mood }}",
+              "rightValue": "frustrated",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -96,
+        -32
+      ],
+      "id": "1fc742dd-6fc1-4d2d-9a79-c09cc3c25afd",
+      "name": "auto respond"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "Dear Customer",
+        "message": "={{ $('Data Structuring').item.json.reply }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        112,
+        64
+      ],
+      "id": "13b363af-25ed-4dbc-9709-beda1dbab28f",
+      "name": "Create a draft",
+      "webhookId": "b08e1175-7b4a-47aa-b40d-07cc87cc94e6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3UiJfZKF3uOtBPQw",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Wyw6CbAPTHQ74kLIklOZF9x_v-lEiALStgw6_G8QDUs",
+          "mode": "list",
+          "cachedResultName": "N8N Customer Sentiment",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Wyw6CbAPTHQ74kLIklOZF9x_v-lEiALStgw6_G8QDUs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Wyw6CbAPTHQ74kLIklOZF9x_v-lEiALStgw6_G8QDUs/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Reply to Customer": "={{ $('Data Structuring').item.json.reply }}",
+            "Customer Message": "={{ $('Gmail Trigger').item.json.snippet }}",
+            "Customer Mood / Sentiment": "={{ $('Data Structuring').item.json.customer_mood }}"
+          },
+          "matchingColumns": [
+            "Customer Mood / Sentiment"
+          ],
+          "schema": [
+            {
+              "id": "Customer Message",
+              "displayName": "Customer Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reply to Customer",
+              "displayName": "Reply to Customer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Mood / Sentiment",
+              "displayName": "Customer Mood / Sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1376,
+        -112
+      ],
+      "id": "78f4d39e-59ee-4bbb-b1c3-f0a8eca4d1d2",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QMEjzkaHQTw2T5WE",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "=samedward123123@gmail.com",
+        "subject": "={{ $('Gmail Trigger').item.json.Subject }}",
+        "message": "=<p><strong>A critical customer issue requires immediate manager attention:</strong></p>  <p><strong>Customer:</strong> {{ $('Gmail Trigger').item.json.From }}<br> <strong>Subject:</strong> {{ $('Gmail Trigger').item.json.Subject }}<br> <strong>Category:</strong> {{ $('auto respond').item.json.category }}<br> <strong>Mood:</strong> {{ $('auto respond').item.json.customer_mood }}<br> <strong>Urgency:</strong> {{ $('auto respond').item.json.urgency }}</p>  <p><strong>Customer Message:</strong><br> {{ $('Gmail Trigger').item.json.snippet }}</p>  <p><strong>AI Draft Response (created in Gmail drafts):</strong><br>{{ $('auto respond').item.json.reply }}</p>  <p><strong>Action Required:</strong></p> <ol>   <li>Review the draft in Gmail</li>   <li>Customize response if needed</li>   <li>Send to customer</li>   <li>Follow up as necessary</li> </ol>  <p><strong>Gmail Link:</strong>   <a href=\"https://mail.google.com/mail/u/0/#inbox/{{ $('Gmail Trigger').item.json.id }}\"> https://mail.google.com/mail/u/0/#inbox/{{ $('Gmail Trigger').item.json.id }}</a></p>",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Approval",
+              "fieldType": "dropdown",
+              "defaultValue": "Select Value",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  },
+                  {
+                    "option": "No"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Reply To Customer ",
+              "placeholder": "Do not enter if approved or enter custom reply if not approved"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        352,
+        64
+      ],
+      "id": "6a4864fb-cd34-44d2-92fc-54e92d16b743",
+      "name": "Send message and wait for response",
+      "webhookId": "032dba73-53bb-4020-930e-41a31a58e763",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3UiJfZKF3uOtBPQw",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4a73da38-e48d-4b5e-b7a6-9bfbf8b98bc1",
+              "leftValue": "={{ $json.data.Approval }}",
+              "rightValue": "Yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        544,
+        64
+      ],
+      "id": "d6f02e09-266f-43af-a984-51c15e2eac99",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Gmail Trigger').item.json.From }}",
+        "subject": "Flower Bouquet ",
+        "emailType": "text",
+        "message": "={{ $('auto respond').item.json.reply }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        48
+      ],
+      "id": "5118139d-568c-430e-8348-06a4e18fbe3c",
+      "name": "Send a message1",
+      "webhookId": "069ad4ee-a84d-42d6-81da-0d4b82bd9f50",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3UiJfZKF3uOtBPQw",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0d31c4e1-7dd8-48ec-9756-9f02cc7ffea7",
+              "leftValue": "={{ $json.data['Reply To Customer '] }}",
+              "rightValue": "\"\"",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        192
+      ],
+      "id": "442bc1db-cde0-422a-95ab-30485e23c232",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Gmail Trigger').item.json.From }}",
+        "subject": "Flower Bouquet",
+        "message": "={{ $('If').item.json.data['Reply To Customer '] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        304
+      ],
+      "id": "3a50e81d-5594-44c3-a152-e977e9081341",
+      "name": "Send a message2",
+      "webhookId": "00393c0f-6248-404a-ad88-a2b807615629",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3UiJfZKF3uOtBPQw",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Wyw6CbAPTHQ74kLIklOZF9x_v-lEiALStgw6_G8QDUs",
+          "mode": "list",
+          "cachedResultName": "N8N Customer Sentiment",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Wyw6CbAPTHQ74kLIklOZF9x_v-lEiALStgw6_G8QDUs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Wyw6CbAPTHQ74kLIklOZF9x_v-lEiALStgw6_G8QDUs/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Reply to Customer": "={{ $('If1').item.json.data['Reply To Customer '] }}",
+            "Customer Message": "={{ $('Gmail Trigger').item.json.snippet }}",
+            "Customer Mood / Sentiment": "={{ $('Data Structuring').item.json.customer_mood }}"
+          },
+          "matchingColumns": [
+            "Customer Mood / Sentiment"
+          ],
+          "schema": [
+            {
+              "id": "Customer Message",
+              "displayName": "Customer Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reply to Customer",
+              "displayName": "Reply to Customer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Mood / Sentiment",
+              "displayName": "Customer Mood / Sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1312,
+        304
+      ],
+      "id": "7e89c151-d4da-49df-bc05-cb6a13466bbe",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QMEjzkaHQTw2T5WE",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ],
+      "ai_vectorStore": [
+        []
+      ]
+    },
+    "Embeddings HuggingFace Inference": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Data Structuring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Structuring": {
+      "main": [
+        [
+          {
+            "node": "auto respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "auto respond": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a draft": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "c8109c2a-012c-4671-b4f3-2f2d58050cd8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4a110a6511cd70d9277b9b2955e1d644207436e0e4a928c9bc8de80b8e974ef9"
+  },
+  "id": "dWEam581q6saZ5Mzi5c0X",
+  "tags": []
+}
